@@ -17,10 +17,10 @@ export async function GET() {
       .order("created_at", { ascending: false })
       .limit(30);
 
-    if (error) return Response.json({ notifications: [] });
+    if (error) return Response.json({ error: "Notifications unavailable." }, { status: 503 });
     return Response.json({ notifications: data ?? [] });
   } catch {
-    return Response.json({ notifications: [] });
+    return Response.json({ error: "Notifications unavailable." }, { status: 503 });
   }
 }
 
@@ -41,21 +41,12 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    if (body.all) {
-      await supabase
-        .from("notifications")
-        .update({ is_read: true })
-        .eq("user_id", user.id)
-        .eq("is_read", false);
-    } else if (body.id) {
-      await supabase
-        .from("notifications")
-        .update({ is_read: true })
-        .eq("id", body.id)
-        .eq("user_id", user.id);
-    }
-    return Response.json({ ok: true });
+    if (!body || (body.all !== true && (typeof body.id !== "string" || !body.id.trim()))) return Response.json({error:"Choose a notification."},{status:400});
+    const query = supabase.from("notifications").update({is_read:true}).eq("user_id",user.id);
+    const {error} = await (body.all === true ? query.eq("is_read",false) : query.eq("id",body.id!));
+    if(error)throw error;
+    return Response.json({ok:true});
   } catch {
-    return Response.json({ ok: true });
+    return Response.json({error:"Could not update notifications."},{status:503});
   }
 }

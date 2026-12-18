@@ -37,7 +37,7 @@ export async function requireAdmin(): Promise<AdminContext | null> {
   const { data: profile } = await db
     .from("users")
     .select("role")
-    .eq("id", user.id)
+    .eq("id", user.id).eq("is_active", true)
     .maybeSingle();
 
   if (!profile || !isAdminRole(profile.role)) return null;
@@ -70,7 +70,7 @@ export async function requireScopedAdmin(): Promise<ScopedAdminContext | null> {
   const db = await createClient();
   const { data: { user }, error } = await db.auth.getUser();
   if (error || !user) return null;
-  const { data: profile } = await db.from("users").select("role, group_id, campus_id").eq("id", user.id).maybeSingle<{ role: string; group_id: string | null; campus_id: string | null }>();
+  const { data: profile } = await db.from("users").select("role, group_id, campus_id").eq("id", user.id).eq("is_active", true).maybeSingle<{ role: string; group_id: string | null; campus_id: string | null }>();
   if (!profile || !isOperationalAdminRole(profile.role)) return null;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
   const adminDb = (serviceKey ? createServiceClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } }) : db) as unknown as Awaited<ReturnType<typeof createClient>>;
